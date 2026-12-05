@@ -21,12 +21,12 @@ router.get("/", async (req, res) => {
   }
 });
 
-// ==== get destination by Slug =====
-router.get("/:slug", async (req, res) => {
-  const { slug } = req.params;
+// ==== get destination by ID =====
+router.get("/:id", async (req, res) => {
+  const { id } = req.params;
 
   try {
-    const destination = await destinationsCollection.findOne({ slug });
+    const destination = await destinationsCollection.findOne({ _id: id });
 
     if (!destination) {
       return res.status(404).send({
@@ -37,7 +37,7 @@ router.get("/:slug", async (req, res) => {
 
     res.send(destination);
   } catch (error) {
-    console.error("Error fetching destination by slug:", error);
+    console.error("Error fetching destination by ID:", error);
     res.status(500).send({
       success: false,
       message: "Failed to fetch destination.",
@@ -73,12 +73,11 @@ router.post("/", async (req, res) => {
   }
 });
 
-
 // ==== patch destination by ID =====
 router.patch("/:id", async (req, res) => {
   const { id } = req.params;
 
-  if (!ObjectId.isValid(id) || id.length !== 24) {
+  if (!id) {
     return res.status(400).send({
       success: false,
       message: "Invalid destination ID.",
@@ -109,7 +108,7 @@ router.patch("/:id", async (req, res) => {
 
   try {
     const result = await destinationsCollection.updateOne(
-      { _id: new ObjectId(id) },
+      { _id: id },
       { $set: updateData },
     );
 
@@ -126,6 +125,7 @@ router.patch("/:id", async (req, res) => {
     });
   } catch (error) {
     console.error("Error updating destination:", error);
+
     res.status(500).send({
       success: false,
       message: "Failed to update destination.",
