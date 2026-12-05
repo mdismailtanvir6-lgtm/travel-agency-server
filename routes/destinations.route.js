@@ -7,6 +7,54 @@ import { generateSlug } from "../helper/destinations.js";
 
 const router = express.Router();
 
+// ==== get http stream for destinations =====
+router.get("/stream", async (req, res) => {
+  let cursor;
+
+  try {
+    res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("X-Accel-Buffering", "no");
+
+    res.flushHeaders();
+
+    cursor = destinationsCollection.find(
+      { isActive: true },
+      {
+        batchSize: 10,
+      },
+    );
+
+    for await (const destination of cursor) {
+      if (res.destroyed) break;
+
+      const canContinue = res.write(JSON.stringify(destination) + "\n");
+
+      // Handle response backpressure
+      if (!canContinue) {
+        await new Promise((resolve) => {
+          res.once("drain", resolve);
+        });
+      }
+    }
+
+    if (!res.destroyed) {
+      res.end();
+    }
+  } catch (error) {
+    console.error("Streaming destinations error:", error);
+
+    if (!res.destroyed) {
+      res.destroy(error);
+    }
+  } finally {
+    if (cursor) {
+      await cursor.close().catch(console.error);
+    }
+  }
+});
+
 // ==== get all destinations =====
 router.get("/", async (req, res) => {
   try {
