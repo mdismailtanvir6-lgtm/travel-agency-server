@@ -11,13 +11,20 @@ const app = express();
 // Middleware
 const allowedOrigins = [
   "http://localhost:3000",
-  "https://travel-agency-client-omega.vercel.app/",
+  "https://travel-agency-client-omega.vercel.app",
   ...(process.env.CLIENT_URLS?.split(",") ?? []),
 ]
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 
-app.use(cors({ origin: [...new Set(allowedOrigins)] }));
+app.use(
+  cors({
+    origin: allowedOrigins,
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
+
 app.use(express.json());
 
 // Port (hosting platforms such as Render set PORT)
